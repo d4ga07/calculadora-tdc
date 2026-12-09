@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TDC Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f6f6f3;--card:#ffffff;--text:#1d1d1b;--muted:#6b6b66;--line:#dcdcd6;
+  --accent:#2f6f4f;--accent-text:#ffffff;--bad:#b3261e;--bad-bg:#fdecea;--ok-bg:#e8f3ec;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#161614;--card:#21211f;--text:#eeeeea;--muted:#9a9a93;--line:#3a3a36;
+    --accent:#6fbf92;--accent-text:#10241a;--bad:#f2b8b5;--bad-bg:#3b1f1d;--ok-bg:#1d2e25;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#161614;--card:#21211f;--text:#eeeeea;--muted:#9a9a93;--line:#3a3a36;
+  --accent:#6fbf92;--accent-text:#10241a;--bad:#f2b8b5;--bad-bg:#3b1f1d;--ok-bg:#1d2e25;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);padding:20px 16px 40px}
+main{max-width:480px;margin:0 auto}
+h1{font-size:1.4rem;margin:0 0 4px}
+p.sub{margin:0 0 20px;color:var(--muted);font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:.9rem;margin-bottom:6px}
+input{width:100%;font-size:1rem;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.field{margin-bottom:14px}.field:last-child{margin-bottom:0}
+.product{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.product:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.product h2{font-size:1rem;margin:0 0 10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-size:1rem;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);width:100%;font-weight:600}
+.actions{display:flex;gap:10px;margin-top:14px}
+.actions button{flex:1}
+#result{display:none;border-radius:14px;padding:16px;margin-top:16px;line-height:1.5}
+#result.ok{display:block;background:var(--ok-bg)}
+#result.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+#result strong{font-size:1.1rem}
+.err{color:var(--bad);font-size:.9rem;margin-top:10px;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+  <h1>TDC Calculator</h1>
+  <p class="sub">Check if your monthly payments fit your limit.</p>
+
+  <div class="card">
+    <div class="field">
+      <label for="salary">Which is your monthly salary?</label>
+      <input id="salary" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00">
+    </div>
+    <div class="field">
+      <label for="pct">How much of your money will you use? (In percentage)</label>
+      <input id="pct" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="e.g. 10">
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="products"></div>
+    <div class="actions">
+      <button type="button" id="add">+ Another product</button>
+      <button type="button" id="remove">Remove last</button>
+    </div>
+  </div>
+
+  <button type="button" class="primary" id="calc">Calculate</button>
+  <div class="err" id="err" role="alert"></div>
+  <div id="result" aria-live="polite"></div>
+</main>
+
+<script>
+(function(){
+  var box = document.getElementById('products');
+  var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  function addProduct(){
+    var n = box.children.length;
+    var name = n < 26 ? letters[n] : String(n + 1);
+    var div = document.createElement('div');
+    div.className = 'product';
+    div.innerHTML =
+      '<h2>Product ' + name + '</h2>' +
+      '<div class="row">' +
+        '<div><label>Price</label><input class="price" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></div>' +
+        '<div><label>MSI</label><input class="msi" type="number" inputmode="numeric" min="1" step="1" placeholder="1"></div>' +
+      '</div>';
+    box.appendChild(div);
+  }
+
+  function removeProduct(){
+    if (box.children.length > 1) box.removeChild(box.lastChild);
+  }
+
+  function money(x){
+    return '$' + x.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' mxn';
+  }
+
+  function calculate(){
+    var err = document.getElementById('err');
+    var res = document.getElementById('result');
+    err.textContent = '';
+    res.className = '';
+    res.textContent = '';
+
+    var salary = parseFloat(document.getElementById('salary').value);
+    var pct = parseFloat(document.getElementById('pct').value);
+    if (isNaN(salary) || salary < 0){ err.textContent = 'Enter a valid monthly salary.'; return; }
+    if (isNaN(pct) || pct < 0 || pct > 100){ err.textContent = 'Enter a percentage between 0 and 100.'; return; }
+
+    var limit = salary * pct / 100;
+    var total = 0;
+    var prices = box.querySelectorAll('.price');
+    var msis = box.querySelectorAll('.msi');
+
+    for (var i = 0; i < prices.length; i++){
+      var p = parseFloat(prices[i].value);
+      var m = parseInt(msis[i].value, 10);
+      var label = 'Product ' + (i < 26 ? letters[i] : (i + 1));
+      if (isNaN(p) || p < 0){ err.textContent = label + ': enter a valid price.'; return; }
+      if (isNaN(m) || m < 1){ err.textContent = label + ': MSI must be at least 1.'; return; }
+      total += p / m;
+    }
+
+    if (total > limit){
+      res.className = 'bad';
+      res.innerHTML = '<strong>TDC overload</strong><br>Your monthly payments (' + money(total) + ') exceed your limit (' + money(limit) + ').';
+    } else {
+      res.className = 'ok';
+      res.innerHTML = 'Your monthly payments amount to <strong>' + money(total) + '</strong><br>You still have <strong>' + money(limit - total) + '</strong> to use';
+    }
+  }
+
+  document.getElementById('add').addEventListener('click', addProduct);
+  document.getElementById('remove').addEventListener('click', removeProduct);
+  document.getElementById('calc').addEventListener('click', calculate);
+  addProduct();
+})();
+</script>
+</body>
+</html>
