@@ -17,7 +17,7 @@
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --bg:#161614;--card:#21211f;--text:#eeeeea;--muted:#9a9a93;--line:#3a3a36;
-    --accent:#6fbf92;--accent-text:#10241a;--bad:#f2b8b5;--bad-bg:#3b1f1d;--ok-bg:#1d2e25;
+    --accent:#d0d0d0;--accent-text:#10241a;--bad:#f2b8b5;--bad-bg:#3b1f1d;--ok-bg:#1d2e25;
   }
 }
 :root[data-theme="dark"]{
@@ -53,8 +53,8 @@ button.primary{background:var(--accent);color:var(--accent-text);border-color:va
 </head>
 <body>
 <main>
-  <h1>TDC Calculator</h1>
-  <p class="sub">Check if your monthly payments fit your limit.</p>
+  <h1>TDC Planner</h1>
+  <p class="sub">Check if your monthly payments fit your owm limit</p>
 
   <div class="card">
     <div class="field">
@@ -63,7 +63,7 @@ button.primary{background:var(--accent);color:var(--accent-text);border-color:va
     </div>
     <div class="field">
       <label for="pct">How much of your money will you use? (In percentage)</label>
-      <input id="pct" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="e.g. 10">
+      <input id="pct" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="example: 10">
     </div>
   </div>
 
@@ -135,10 +135,10 @@ button.primary{background:var(--accent);color:var(--accent-text);border-color:va
 
     if (total > limit){
       res.className = 'bad';
-      res.innerHTML = '<strong>TDC overload</strong><br>Your monthly payments (' + money(total) + ') exceed your limit (' + money(limit) + ').';
+      res.innerHTML = '<strong>TDC overload :( </strong><br>Your monthly payments (' + money(total) + ') exceed your limit (' + money(limit) + ').';
     } else {
       res.className = 'ok';
-      res.innerHTML = 'Your monthly payments amount to <strong>' + money(total) + '</strong><br>You still have <strong>' + money(limit - total) + '</strong> to use';
+      res.innerHTML = 'Your monthly payments amount to <strong>' + money(total) + '</strong><br>You still have <strong>' + money(limit - total) + '</strong> to use. :)';
     }
   }
 
